@@ -154,31 +154,66 @@
     }
     .dow span:first-child { color: #C15B5B; }
     .dow span:last-child { color: #5B75C1; }
+    .cal-card {
+      padding-left: 8px;
+      padding-right: 8px;
+    }
+    .dow {
+      margin-bottom: 0;
+    }
+    .dow span {
+      padding: 4px 0 6px;
+    }
+    .grid {
+      border-top: 1px solid var(--line);
+      border-left: 1px solid var(--line);
+    }
     .day {
-      min-height: 54px;
+      container-type: inline-size;
+      min-height: 96px;
       border: 0;
+      border-right: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+      border-radius: 0;
       background: transparent;
-      border-radius: 14px;
-      padding: 6px 0 4px;
+      padding: 3px 2px 4px;
       display: flex;
       flex-direction: column;
-      align-items: center;
-      gap: 4px;
+      align-items: stretch;
+      gap: 2px;
       font-family: inherit;
       color: inherit;
       cursor: pointer;
+      overflow: hidden;
     }
-    .day:disabled { visibility: hidden; }
+    .day:disabled {
+      visibility: visible;
+      cursor: default;
+      pointer-events: none;
+    }
+    .day-head {
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 2px;
+      width: 100%;
+      flex: none;
+    }
     .day .num {
-      width: 28px;
-      height: 28px;
+      width: 1.35em;
+      height: 1.35em;
       border-radius: 50%;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 14px;
-      font-weight: 650;
+      font-size: clamp(13px, 32cqi, 18px);
+      font-weight: 800;
+      letter-spacing: -0.04em;
+      line-height: 1;
+      flex: none;
     }
+    .day.has .num { background: var(--coral-soft); }
+    .day.has.all-done .num { background: var(--sage-soft); }
     .day.today .num {
       background: var(--coral);
       color: #fff;
@@ -186,20 +221,75 @@
     .day.sun .num { color: #C15B5B; }
     .day.sat .num { color: #5B75C1; }
     .day.today.sun .num, .day.today.sat .num { color: #fff; }
-    .day.has { background: #FBF6F1; }
-    .dots {
+    .day .plus {
+      font-size: clamp(9px, 20cqi, 12px);
+      font-weight: 800;
+      color: var(--muted);
+      line-height: 1;
+    }
+    .les {
       display: flex;
-      gap: 3px;
-      min-height: 7px;
+      flex-direction: column;
       align-items: center;
+      justify-content: flex-start;
+      gap: 2px;
+      flex: 1;
+      min-height: 0;
+      width: 100%;
     }
-    .dot {
-      width: 6px;
-      height: 6px;
+    .les-ic {
+      position: relative;
+      display: block;
+      width: min(40px, 86cqi);
+      aspect-ratio: 1;
+      flex: none;
+      container-type: size;
+    }
+    .les-ic img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
       border-radius: 50%;
-      background: var(--coral);
+      display: block;
+      pointer-events: none;
     }
-    .dot.ok { background: var(--sage); }
+    .les-ic .mark {
+      display: none;
+      position: absolute;
+      inset: 0;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      background: rgba(79, 143, 106, 0.42);
+      pointer-events: none;
+    }
+    .les-ic.done .mark { display: flex; }
+    .les-ic.done .mark::after {
+      content: "✓";
+      width: 58%;
+      height: 58%;
+      border-radius: 50%;
+      background: var(--sage);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 42cqw;
+      font-weight: 800;
+      line-height: 1;
+    }
+    .les-time {
+      font-weight: 800;
+      font-size: clamp(8px, 23cqi, 13px);
+      letter-spacing: -0.05em;
+      line-height: 1.05;
+      white-space: nowrap;
+      text-align: center;
+      max-width: 100%;
+      color: var(--ink);
+    }
+    .les-ic.done + .les-time { color: var(--muted); }
+    .dots, .dot { display: none; }
     .shot-btn {
       display: flex;
       width: 100%;
@@ -675,12 +765,16 @@
       const days = new Date(view.getFullYear(), view.getMonth() + 1, 0).getDate();
       const grid = $("grid");
       grid.innerHTML = "";
-      for (let i = 0; i < firstDow; i++) {
+      const trailing = (7 - ((firstDow + days) % 7)) % 7;
+      function emptyDay() {
         const b = document.createElement("button");
         b.className = "day";
+        b.type = "button";
         b.disabled = true;
+        b.setAttribute("aria-hidden", "true");
         grid.appendChild(b);
       }
+      for (let i = 0; i < firstDow; i++) emptyDay();
       for (let d = 1; d <= days; d++) {
         const date = new Date(view.getFullYear(), view.getMonth(), d);
         const dateKey = keyOf(date);
@@ -691,17 +785,40 @@
         if (date.getDay() === 0) btn.classList.add("sun");
         if (date.getDay() === 6) btn.classList.add("sat");
         if (keyOf(date) === keyOf(today)) btn.classList.add("today");
-        if (items.length) btn.classList.add("has");
-        btn.innerHTML = `<span class="num">${d}</span><span class="dots"></span>`;
-        const dots = btn.querySelector(".dots");
-        items.slice(0, 3).forEach((item) => {
-          const dot = document.createElement("span");
-          dot.className = "dot" + (item.done ? " ok" : "");
-          dots.appendChild(dot);
-        });
+        if (items.length) {
+          btn.classList.add("has");
+          if (items.every((x) => x.done)) btn.classList.add("all-done");
+        }
+        const show = items[0];
+        const more = items.length - 1;
+        let body = `<span class="day-head"><span class="num">${d}</span>`;
+        if (show && more > 0) body += `<span class="plus">+${more}</span>`;
+        body += `</span>`;
+        if (show) {
+          const isGroup = (show.child || "") === "그룹스터디";
+          const src = isGroup ? "icon_group.png" : "icon_one.png";
+          const done = show.done ? " done" : "";
+          body += `<span class="les"><span class="les-ic${done}"><img src="${src}" alt="" width="72" height="72" draggable="false" /><span class="mark" aria-hidden="true"></span></span><span class="les-time">${esc(show.time || "")}</span></span>`;
+        }
+        btn.innerHTML = body;
         btn.addEventListener("click", () => openDay(dateKey));
         grid.appendChild(btn);
       }
+      for (let i = 0; i < trailing; i++) emptyDay();
+      requestAnimationFrame(fitDayTimes);
+    }
+
+    function fitDayTimes() {
+      document.querySelectorAll(".les-time").forEach((el) => {
+        el.style.fontSize = "";
+        const max = el.parentElement ? el.parentElement.clientWidth : el.clientWidth;
+        if (max <= 0) return;
+        let size = parseFloat(getComputedStyle(el).fontSize) || 11;
+        while (size > 8 && el.scrollWidth > max + 0.5) {
+          size -= 0.5;
+          el.style.fontSize = size + "px";
+        }
+      });
     }
 
     function openDay(dateKey) {
@@ -966,6 +1083,7 @@
       state.data.updatedAt = Date.now();
     }
 
+    window.addEventListener("resize", fitDayTimes);
     $("prevBtn").addEventListener("click", () => {
       state.view = new Date(state.view.getFullYear(), state.view.getMonth() - 1, 1);
       renderCalendar();
