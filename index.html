@@ -6,9 +6,12 @@
   <meta name="theme-color" content="#F6F1EA" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <meta name="apple-mobile-web-app-title" content="수업 달력" />
-  <title>노바키드 수업 달력</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E📅%3C/text%3E%3C/svg%3E" />
+  <meta name="apple-mobile-web-app-title" content="스터디 캘린더" />
+  <meta name="description" content="가족과 함께 보는 수업 달력" />
+  <title>스터디 캘린더</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" type="image/png" href="favicon.png" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
   <link rel="preconnect" href="https://cdn.jsdelivr.net" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
   <style>
@@ -197,6 +200,54 @@
       background: var(--coral);
     }
     .dot.ok { background: var(--sage); }
+    .shot-btn {
+      display: flex;
+      width: 100%;
+      min-height: 56px;
+      padding: 16px 18px;
+      margin: 0 0 16px;
+      border-radius: 16px;
+      font-size: 17px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      justify-content: center;
+      align-items: center;
+      background: var(--coral);
+      color: #fff;
+      box-shadow: 0 8px 18px rgba(225, 106, 84, 0.28);
+    }
+    .type-pick {
+      display: flex;
+      gap: 10px;
+      margin: 2px 0 8px;
+    }
+    .type-choice {
+      flex: 1;
+      border: 2px solid var(--line);
+      background: #fff;
+      border-radius: 16px;
+      padding: 12px 8px 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      font-family: inherit;
+      color: var(--ink);
+    }
+    .type-choice img {
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      display: block;
+      background: #FDE8DC;
+    }
+    .type-choice span { font-size: 13px; font-weight: 750; }
+    .type-choice.on {
+      border-color: var(--coral);
+      background: var(--coral-soft);
+      box-shadow: 0 0 0 3px rgba(225, 106, 84, 0.16);
+    }
     .actions {
       display: flex;
       gap: 8px;
@@ -263,26 +314,58 @@
     }
     .lesson.done { background: var(--sage-soft); border-color: #D3E6DA; }
     .check {
-      width: 28px;
-      height: 28px;
+      position: relative;
+      width: 36px;
+      height: 36px;
+      padding: 0;
+      border: none;
       border-radius: 50%;
-      border: 2px solid var(--line);
-      background: #fff;
+      background: transparent;
       flex: none;
+      display: block;
+      cursor: pointer;
+      overflow: hidden;
+    }
+    .check .type-ic {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      display: block;
+    }
+    .check .mark {
+      display: none;
+      position: absolute;
+      inset: 0;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      font-weight: 800;
+      color: #fff;
+      background: rgba(79, 143, 106, 0.42);
+      border-radius: 50%;
+      pointer-events: none;
+      text-shadow: 0 1px 2px rgba(58, 47, 42, 0.35);
+    }
+    .lesson.done .check .mark { display: flex; }
+    .lesson.done .check .mark::after {
+      content: "✓";
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--sage);
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 14px;
-      color: #fff;
-      cursor: pointer;
-      margin-top: 1px;
-    }
-    .lesson.done .check {
-      background: var(--sage);
-      border-color: var(--sage);
+      font-size: 13px;
+      line-height: 1;
     }
     .meta { flex: 1; min-width: 0; }
     .time { font-weight: 800; font-size: 16px; letter-spacing: -0.03em; }
+    .type-ic {
+      width: 36px; height: 36px; border-radius: 50%;
+      flex-shrink: 0; display: block; background: #FDE8DC;
+    }
+    .lesson-main { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; }
     .child { font-size: 13px; font-weight: 650; margin-top: 1px; }
     .memo { font-size: 13px; color: var(--muted); margin-top: 2px; white-space: pre-wrap; }
     .row-btns { display: flex; flex-direction: column; gap: 4px; }
@@ -361,6 +444,14 @@
       font-size: 12px;
       color: var(--ink);
     }
+    .import-item {
+      display: flex; align-items: flex-start; gap: 10px;
+      padding: 10px 0; border-bottom: 1px solid var(--line);
+      font-size: 15px;
+    }
+    .import-item input { margin-top: 3px; accent-color: var(--coral); }
+    .import-item .meta { color: var(--muted); font-size: 12px; margin-top: 2px; }
+    .import-item.dup { opacity: 0.55; }
     .hint { font-size: 12px; color: var(--muted); margin-top: 10px; line-height: 1.55; }
   </style>
 </head>
@@ -368,8 +459,8 @@
   <div class="app">
     <header>
       <div class="brand">
-        <div class="eyebrow">NOVAKID</div>
-        <h1>수업 달력</h1>
+        <div class="eyebrow">STUDY</div>
+                <h1>스터디 캘린더</h1>
       </div>
       <button type="button" class="text-btn" id="shareTopBtn">공유</button>
     </header>
@@ -412,8 +503,17 @@
       <input type="hidden" id="editId" />
       <label for="timeInput">시간</label>
       <input id="timeInput" type="time" required />
-      <label for="childInput">선생님 이름 (선택)</label>
-      <input id="childInput" type="text" maxlength="20" placeholder="예: Teacher Anna" autocomplete="off" />
+      <label>수업 선택</label>
+      <div class="type-pick" role="radiogroup" aria-label="수업 선택">
+        <button type="button" class="type-choice on" id="typeOne" aria-pressed="true">
+          <img src="icon_one.png" alt="" width="72" height="72" />
+          <span>1:1 수업</span>
+        </button>
+        <button type="button" class="type-choice" id="typeGroup" aria-pressed="false">
+          <img src="icon_group.png" alt="" width="72" height="72" />
+          <span>그룹스터디</span>
+        </button>
+      </div>
       <label for="memoInput">메모 (선택)</label>
       <textarea id="memoInput" maxlength="200" placeholder="선생님, 교재, 참고사항"></textarea>
       <div class="form-actions">
@@ -426,8 +526,8 @@
   <section class="sheet" id="shareSheet" aria-hidden="true">
     <div class="grab"></div>
     <h2>가족과 함께 보기</h2>
-    <div class="sub">링크를 가진 사람은 같은 달력을 보고 수정할 수 있어요.</div>
-    <div class="share-box" id="shareBox">아직 공유 링크가 없어요.</div>
+    <div class="sub">같은 코드를 쓰면 앱과 웹이 함께 동기화돼요. 웹으로 보는 가족에게는 아래 링크를, 앱을 쓰는 가족에게는 공유 코드를 보내 주세요.</div>
+    <div class="share-box" id="shareBox">아직 공유 코드가 없어요.</div>
     <div class="form-actions">
       <button type="button" class="text-btn primary" id="copyLinkBtn">링크 복사</button>
     </div>
@@ -441,6 +541,8 @@
     </div>
     <p class="hint" id="shareHint">수업 기록은 이 기기에도 저장되고, 공유를 켜면 클라우드에도 함께 저장돼요. 무료 저장소라 한 달 동안 아무도 열지 않으면 공유본이 만료될 수 있어요. 그때는 여기서 다시 공유하면 됩니다.</p>
   </section>
+
+
 
   <script>
     const STORE = "https://jsonstorage.com";
@@ -496,36 +598,49 @@
       } catch (e) { /* ignore broken local data */ }
     }
     function saveLocal() {
-      localStorage.setItem(LS_KEY, JSON.stringify({ data: state.data, share: state.share }));
+      const payload = JSON.stringify({ data: state.data, share: state.share });
+      localStorage.setItem(LS_KEY, payload);
+      try { if (window.Android) window.Android.save(payload); } catch (e) { /* widget sync is best effort */ }
     }
 
+    function tokenFromString(text) {
+      const m = String(text || "").trim().match(/([A-Za-z0-9_-]{8,})\.([A-Za-z0-9_-]{16,})/);
+      return m ? { id: m[1], key: m[2] } : null;
+    }
     function parseShareHash() {
       const raw = (location.hash || "").replace(/^#/, "");
       const params = new URLSearchParams(raw);
-      let token = params.get("s");
-      if (!token && raw.startsWith("s=")) token = raw.slice(2);
-      if (!token) return null;
-      const cut = token.indexOf(".");
-      if (cut < 1) return null;
-      return { id: token.slice(0, cut), key: token.slice(cut + 1) };
+      let token = params.get("s") || params.get("code");
+      if (!token && (raw.startsWith("s=") || raw.startsWith("code="))) token = raw.slice(raw.indexOf("=") + 1);
+      return tokenFromString(token);
+    }
+    function parseShareFromLocation() {
+      const params = new URLSearchParams(location.search);
+      return tokenFromString(params.get("code") || params.get("s") || "") || parseShareHash();
     }
     function shareToken(share) { return share ? `${share.id}.${share.key}` : ""; }
     function pageUrl() {
-      const clean = location.href.split("#")[0];
       if (location.protocol === "file:" || !location.host) return "";
-      return clean;
+      let path = location.pathname || "/";
+      if (/index\.html$/i.test(path)) path = path.replace(/index\.html$/i, "");
+      if (!path.endsWith("/")) path += "/";
+      return location.origin + path;
     }
     function shareLink() {
       if (!state.share) return "";
       const base = pageUrl();
       const token = shareToken(state.share);
-      return base ? `${base}#s=${token}` : token;
+      return base ? `${base}?code=${encodeURIComponent(token)}` : token;
     }
-    function writeHash() {
-      if (!state.share) return;
-      const next = `#s=${shareToken(state.share)}`;
-      if (location.hash !== next) history.replaceState(null, "", next);
+    function writeShareUrl() {
+      if (!state.share || !pageUrl()) return;
+      const token = shareToken(state.share);
+      const params = new URLSearchParams(location.search);
+      if (params.get("code") === token) return;
+      params.set("code", token);
+      history.replaceState(null, "", location.pathname + "?" + params.toString() + (location.hash || ""));
     }
+    function writeHash() { writeShareUrl(); }
 
     function setStatus(msg, kind) {
       const el = $("status");
@@ -611,13 +726,20 @@
       list.forEach((item) => {
         const row = document.createElement("div");
         row.className = "lesson" + (item.done ? " done" : "");
+        const isGroup = (item.child || "") === "그룹스터디";
+        const iconSrc = isGroup ? "icon_group.png" : "icon_one.png";
         const child = item.child ? `<div class="child">${esc(item.child)}</div>` : "";
         const memo = item.memo ? `<div class="memo">${esc(item.memo)}</div>` : "";
         row.innerHTML = `
-          <button type="button" class="check" aria-label="완료">${item.done ? "✓" : ""}</button>
-          <div class="meta">
-            <div class="time">${esc(item.time || "--:--")}</div>
-            ${child}${memo}
+          <div class="lesson-main">
+            <button type="button" class="check" aria-label="완료">
+              <img class="type-ic" src="${iconSrc}" alt="" width="36" height="36" />
+              <span class="mark" aria-hidden="true"></span>
+            </button>
+            <div class="meta">
+              <div class="time">${esc(item.time || "--:--")}</div>
+              ${child}${memo}
+            </div>
           </div>
           <div class="row-btns">
             <button type="button" class="mini">수정</button>
@@ -645,11 +767,30 @@
       }[c]));
     }
 
+    let formOriginalChild = "";
+    let formTypeGroup = false;
+
+    function setLessonType(group) {
+      formTypeGroup = !!group;
+      $("typeOne").classList.toggle("on", !formTypeGroup);
+      $("typeGroup").classList.toggle("on", formTypeGroup);
+      $("typeOne").setAttribute("aria-pressed", formTypeGroup ? "false" : "true");
+      $("typeGroup").setAttribute("aria-pressed", formTypeGroup ? "true" : "false");
+    }
+
+    function lessonLabel() {
+      if (formTypeGroup) return "그룹스터디";
+      // Keep a screenshot-imported teacher name when still 1:1.
+      if (formOriginalChild && formOriginalChild !== "그룹스터디") return formOriginalChild;
+      return "1:1 수업";
+    }
+
     function showForm(item) {
       $("lessonForm").classList.add("on");
       $("editId").value = item ? item.id : "";
       $("timeInput").value = item ? item.time : "19:00";
-      $("childInput").value = item && item.child ? item.child : "";
+      formOriginalChild = item && item.child ? item.child : "";
+      setLessonType(formOriginalChild === "그룹스터디");
       $("memoInput").value = item && item.memo ? item.memo : "";
       $("timeInput").focus();
     }
@@ -733,7 +874,7 @@
         saveLocal();
         renderShareBox();
         await copyShare();
-        setStatus("공유 링크를 복사했어요", "ok");
+        setStatus("공유 링크를 복사했어요. 가족에게 보내 주세요", "ok");
       } catch (e) {
         setStatus("공유를 시작하지 못했어요. 잠시 후 다시 시도해 주세요.", "err");
       } finally {
@@ -744,17 +885,18 @@
     function joinFromText(text) {
       const raw = (text || "").trim();
       if (!raw) return false;
-      let token = raw;
+      let found = tokenFromString(raw);
       try {
-        if (raw.includes("http") || raw.includes("#s=")) {
-          const u = new URL(raw, "https://example.invalid");
-          token = (u.hash || "").replace(/^#s=/, "") || new URLSearchParams(u.hash.replace(/^#/, "")).get("s") || raw;
-        }
-      } catch (e) { /* use raw */ }
-      const match = token.match(/([A-Za-z0-9_-]{8,})\.([A-Za-z0-9_-]{16,})/);
-      if (!match) return false;
-      state.share = { id: match[1], key: match[2] };
-      writeHash();
+        const u = new URL(raw, pageUrl() || "https://example.invalid");
+        const q = u.searchParams.get("code") || u.searchParams.get("s");
+        const hash = (u.hash || "").replace(/^#/, "");
+        const hp = new URLSearchParams(hash);
+        const h = hp.get("code") || hp.get("s") || (hash.startsWith("s=") ? hash.slice(2) : "") || (hash.startsWith("code=") ? hash.slice(5) : "");
+        found = tokenFromString(q) || tokenFromString(h) || found;
+      } catch (e) { /* use raw token */ }
+      if (!found) return false;
+      state.share = found;
+      writeShareUrl();
       saveLocal();
       pullRemote(true).then(renderShareBox);
       return true;
@@ -763,45 +905,51 @@
     function renderShareBox() {
       const box = $("shareBox");
       if (!state.share) {
-        box.textContent = "아직 공유 링크가 없어요. 아래 버튼으로 시작할 수 있어요.";
+        box.textContent = "아직 공유 코드가 없어요. 아래 버튼으로 시작할 수 있어요.";
         $("makeShareBtn").textContent = "공유 시작하기";
         return;
       }
       const link = shareLink();
       const hosted = !!pageUrl();
+      const code = shareToken(state.share);
       box.innerHTML = hosted
-        ? `이 링크를 가족에게 보내 주세요.<code>${esc(link)}</code>`
-        : `지금은 파일로 열려 있어서 전체 웹 주소는 없어요. 같은 달력 파일을 연 뒤, 이 코드를 입력하면 같은 기록이 보여요.<code>${esc(shareToken(state.share))}</code>`;
-      $("makeShareBtn").textContent = "새 링크로 다시 공유";
+        ? `이 링크를 열면 같은 달력이 보여요. 앱을 쓰는 가족에게는 아래 코드를 보내 주세요.<code>${esc(link)}</code><code>${esc(code)}</code>`
+        : `이 코드를 가족에게 보내 주세요. 웹에서는 스터디 캘린더 사이트에 이 코드를 넣으면 같은 달력이 열려요.<code>${esc(code)}</code>`;
+      $("makeShareBtn").textContent = "새 코드로 다시 공유";
+      $("copyLinkBtn").textContent = hosted ? "링크 복사" : "코드 복사";
     }
 
     async function copyShare() {
       const text = shareLink();
       if (!text) return false;
       try {
-        await navigator.clipboard.writeText(text);
+        if (window.Android) window.Android.copy(text); else await navigator.clipboard.writeText(text);
         setStatus("복사했어요", "ok");
         return true;
       } catch (e) {
-        setStatus("아래 링크를 길게 눌러 복사해 주세요", "ok");
+        setStatus("아래 코드를 길게 눌러 복사해 주세요", "ok");
         return false;
       }
     }
 
     function showSheet(id) {
       $("sheetBg").classList.add("on");
-      $("daySheet").classList.toggle("on", id === "daySheet");
-      $("shareSheet").classList.toggle("on", id === "shareSheet");
-      $("daySheet").setAttribute("aria-hidden", id === "daySheet" ? "false" : "true");
-      $("shareSheet").setAttribute("aria-hidden", id === "shareSheet" ? "false" : "true");
+      ["daySheet", "shareSheet", "importSheet"].forEach((s) => {
+        const el = $(s);
+        if (!el) return;
+        el.classList.toggle("on", id === s);
+        el.setAttribute("aria-hidden", id === s ? "false" : "true");
+      });
       if (id === "shareSheet") renderShareBox();
     }
     function hideSheets() {
       $("sheetBg").classList.remove("on");
       $("daySheet").classList.remove("on");
       $("shareSheet").classList.remove("on");
+      if ($("importSheet")) $("importSheet").classList.remove("on");
       $("daySheet").setAttribute("aria-hidden", "true");
       $("shareSheet").setAttribute("aria-hidden", "true");
+      if ($("importSheet")) $("importSheet").setAttribute("aria-hidden", "true");
     }
 
     function seedDemo() {
@@ -832,7 +980,73 @@
       renderCalendar();
       openDay(keyOf(t));
     });
+    
+    function isDup(date, time) {
+      return lessonsOn(date).some((x) => (x.time || "") === time);
+    }
+    function renderImportList(items) {
+      const box = $("importList");
+      box.innerHTML = "";
+      (items || []).forEach((it, i) => {
+        const date = it.date, time = it.time, teacher = it.teacher || "";
+        const dup = isDup(date, time);
+        const row = document.createElement("label");
+        row.className = "import-item" + (dup ? " dup" : "");
+        const cb = document.createElement("input");
+        cb.type = "checkbox";
+        cb.checked = !dup;
+        cb.disabled = dup;
+        cb.dataset.date = date;
+        cb.dataset.time = time;
+        cb.dataset.teacher = teacher;
+        const body = document.createElement("div");
+        const [y,m,d] = date.split("-");
+        body.innerHTML = "<b>" + Number(m) + "월 " + Number(d) + "일 " + time + (teacher ? " · " + teacher : "") + "</b>"
+          + (dup ? "<div class='meta'>이미 있는 수업이에요</div>" : "");
+        row.appendChild(cb);
+        row.appendChild(body);
+        box.appendChild(row);
+      });
+    }
+    window.onScreenshotLessons = function (items) {
+      if (!items || !items.length) { setStatus("수업을 찾지 못했어요", "err"); return; }
+      renderImportList(items);
+      showSheet("importSheet");
+    };
+    function applyImport() {
+      let n = 0, skip = 0;
+      $("importList").querySelectorAll("input[type=checkbox]").forEach((cb) => {
+        if (!cb.checked) return;
+        const date = cb.dataset.date, time = cb.dataset.time, teacher = cb.dataset.teacher || "";
+        const list = lessonsOn(date);
+        if (list.some((x) => (x.time || "") === time)) { skip++; return; }
+        const past = date < keyOf(todayDate());
+        list.push({ id: uid(), time: time, child: teacher, memo: "", done: past });
+        setLessons(date, list);
+        n++;
+      });
+      if (n) commit();
+      hideSheets();
+      if (n) setStatus(n + "개 수업을 넣었어요", "ok");
+      else setStatus("새로 넣은 수업이 없어요", "ok");
+    }
+
     $("shareBtn").addEventListener("click", () => showSheet("shareSheet"));
+    $("typeOne").addEventListener("click", () => setLessonType(false));
+    $("typeGroup").addEventListener("click", () => setLessonType(true));
+    const shotBtn = $("shotBtn");
+    if (shotBtn) {
+      if (!(window.Android && typeof window.Android.pickScreenshots === "function")) {
+        shotBtn.hidden = true;
+        shotBtn.style.display = "none";
+      } else {
+        shotBtn.addEventListener("click", () => {
+          try { window.Android.pickScreenshots(); } catch (e) { /* only in the app */ }
+        });
+      }
+    }
+    if ($("importOkBtn")) $("importOkBtn").addEventListener("click", applyImport);
+    if ($("importCancelBtn")) $("importCancelBtn").addEventListener("click", hideSheets);
     $("shareTopBtn").addEventListener("click", () => showSheet("shareSheet"));
     $("sheetBg").addEventListener("click", hideSheets);
     $("addBtn").addEventListener("click", () => showForm(null));
@@ -842,7 +1056,7 @@
       const time = $("timeInput").value;
       if (!time) return;
       const id = $("editId").value;
-      const child = $("childInput").value.trim();
+      const child = lessonLabel();
       const memo = $("memoInput").value.trim();
       const list = lessonsOn(state.selected);
       if (id) {
@@ -872,22 +1086,25 @@
       renderCalendar();
     }, { passive: true });
 
-    document.addEventListener("visibilitychange", () => {
+    function maybePull() {
       if (document.visibilityState === "visible") pullRemote(false);
-    });
-    setInterval(() => { if (document.visibilityState === "visible") pullRemote(false); }, 25000);
+    }
+    document.addEventListener("visibilitychange", maybePull);
+    window.addEventListener("focus", maybePull);
+    setInterval(maybePull, 60000);
 
     (async function init() {
       const params = new URLSearchParams(location.search);
       loadLocal();
       if (params.get("demo") === "1") seedDemo();
-      const fromHash = parseShareHash();
-      if (fromHash) {
-        state.share = fromHash;
+      const fromLink = parseShareFromLocation();
+      if (fromLink) {
+        state.share = fromLink;
+        writeShareUrl();
         saveLocal();
         await pullRemote(true);
       } else if (state.share) {
-        writeHash();
+        writeShareUrl();
         pullRemote(false);
       }
       renderCalendar();
