@@ -412,8 +412,8 @@
       <input type="hidden" id="editId" />
       <label for="timeInput">시간</label>
       <input id="timeInput" type="time" required />
-      <label for="childInput">아이 이름 (선택)</label>
-      <input id="childInput" type="text" maxlength="20" placeholder="예: 민준" autocomplete="name" />
+      <label for="childInput">선생님 이름 (선택)</label>
+      <input id="childInput" type="text" maxlength="20" placeholder="예: Teacher Anna" autocomplete="off" />
       <label for="memoInput">메모 (선택)</label>
       <textarea id="memoInput" maxlength="200" placeholder="선생님, 교재, 참고사항"></textarea>
       <div class="form-actions">
@@ -809,11 +809,11 @@
       const m = todayDate().getMonth();
       const k = (d) => keyOf(new Date(y, m, d));
       state.data.lessons = {
-        [k(3)]: [{ id: "d1", time: "19:00", child: "민준", memo: "회화 수업", done: false }],
-        [k(5)]: [{ id: "d2", time: "18:30", child: "민준", memo: "", done: true }],
-        [k(8)]: [{ id: "d3", time: "19:00", child: "민준", memo: "숙제 확인", done: false }],
-        [k(12)]: [{ id: "d4", time: "10:00", child: "민준", memo: "주말 수업", done: false }],
-        [k(15)]: [{ id: "d5", time: "19:00", child: "민준", memo: "", done: true }],
+        [k(3)]: [{ id: "d1", time: "19:00", child: "Teacher Anna", memo: "회화 수업", done: false }],
+        [k(5)]: [{ id: "d2", time: "18:30", child: "Teacher Anna", memo: "", done: true }],
+        [k(8)]: [{ id: "d3", time: "19:00", child: "Teacher Anna", memo: "숙제 확인", done: false }],
+        [k(12)]: [{ id: "d4", time: "10:00", child: "Teacher Anna", memo: "주말 수업", done: false }],
+        [k(15)]: [{ id: "d5", time: "19:00", child: "Teacher Anna", memo: "", done: true }],
       };
       state.data.updatedAt = Date.now();
     }
