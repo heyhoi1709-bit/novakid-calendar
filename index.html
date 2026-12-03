@@ -1,0 +1,900 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#F6F1EA" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="수업 달력" />
+  <title>노바키드 수업 달력</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E📅%3C/text%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+  <style>
+    :root {
+      --bg: #F6F1EA;
+      --paper: #FFFCF8;
+      --ink: #3A2F2A;
+      --muted: #8A7A72;
+      --line: #E8DED4;
+      --coral: #E16A54;
+      --coral-soft: #FDE4DC;
+      --sage: #4F8F6A;
+      --sage-soft: #E4F0E8;
+      --shadow: 0 10px 30px rgba(58, 47, 42, 0.08);
+      --radius: 22px;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0;
+      min-height: 100%;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: Pretendard, "Apple SD Gothic Neo", "Noto Sans CJK KR", "Noto Sans KR", "NanumGothic", sans-serif;
+    }
+    body {
+      padding: calc(14px + env(safe-area-inset-top)) 16px calc(20px + env(safe-area-inset-bottom));
+    }
+    .app {
+      width: min(430px, 100%);
+      margin: 0 auto;
+    }
+    header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .brand {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .eyebrow {
+      font-size: 12px;
+      letter-spacing: 0.04em;
+      color: var(--coral);
+      font-weight: 600;
+    }
+    h1 {
+      margin: 0;
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+    }
+    .icon-btn, .text-btn {
+      border: 0;
+      background: var(--paper);
+      color: var(--ink);
+      box-shadow: var(--shadow);
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .icon-btn {
+      width: 42px;
+      height: 42px;
+      border-radius: 14px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+    }
+    .text-btn {
+      height: 42px;
+      padding: 0 14px;
+      border-radius: 14px;
+      font-size: 14px;
+      font-weight: 650;
+    }
+    .text-btn.primary {
+      background: var(--coral);
+      color: #fff;
+      box-shadow: 0 8px 18px rgba(225, 106, 84, 0.28);
+    }
+    .text-btn.ghost {
+      background: transparent;
+      box-shadow: none;
+      color: var(--muted);
+    }
+    .month-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin: 8px 0 12px;
+    }
+    .month-title {
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+    }
+    .nav {
+      display: flex;
+      gap: 8px;
+    }
+    .stats {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .stat {
+      flex: 1;
+      background: var(--paper);
+      border-radius: 16px;
+      padding: 12px 14px;
+      box-shadow: var(--shadow);
+    }
+    .stat b { display: block; font-size: 20px; letter-spacing: -0.04em; }
+    .stat span { font-size: 12px; color: var(--muted); }
+    .stat.done b { color: var(--sage); }
+    .stat.plan b { color: var(--coral); }
+    .cal-card {
+      background: var(--paper);
+      border-radius: var(--radius);
+      padding: 14px 10px 12px;
+      box-shadow: var(--shadow);
+    }
+    .dow, .grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+    }
+    .dow {
+      margin-bottom: 4px;
+    }
+    .dow span {
+      text-align: center;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      padding: 4px 0 8px;
+    }
+    .dow span:first-child { color: #C15B5B; }
+    .dow span:last-child { color: #5B75C1; }
+    .day {
+      min-height: 54px;
+      border: 0;
+      background: transparent;
+      border-radius: 14px;
+      padding: 6px 0 4px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      font-family: inherit;
+      color: inherit;
+      cursor: pointer;
+    }
+    .day:disabled { visibility: hidden; }
+    .day .num {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      font-weight: 650;
+    }
+    .day.today .num {
+      background: var(--coral);
+      color: #fff;
+    }
+    .day.sun .num { color: #C15B5B; }
+    .day.sat .num { color: #5B75C1; }
+    .day.today.sun .num, .day.today.sat .num { color: #fff; }
+    .day.has { background: #FBF6F1; }
+    .dots {
+      display: flex;
+      gap: 3px;
+      min-height: 7px;
+      align-items: center;
+    }
+    .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--coral);
+    }
+    .dot.ok { background: var(--sage); }
+    .actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 14px;
+    }
+    .actions .text-btn { flex: 1; }
+    .status {
+      margin-top: 12px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+      min-height: 18px;
+    }
+    .status.ok { color: var(--sage); }
+    .status.err { color: var(--coral); }
+    .sheet-bg {
+      position: fixed;
+      inset: 0;
+      background: rgba(58, 47, 42, 0.35);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .2s ease;
+      z-index: 20;
+    }
+    .sheet-bg.on { opacity: 1; pointer-events: auto; }
+    .sheet {
+      position: fixed;
+      left: 50%;
+      bottom: 0;
+      width: min(430px, 100%);
+      transform: translate(-50%, 110%);
+      transition: transform .28s ease;
+      background: var(--paper);
+      border-radius: 24px 24px 0 0;
+      padding: 10px 18px calc(18px + env(safe-area-inset-bottom));
+      z-index: 21;
+      max-height: min(88vh, 720px);
+      overflow: auto;
+      box-shadow: 0 -12px 40px rgba(58, 47, 42, 0.16);
+    }
+    .sheet.on { transform: translate(-50%, 0); }
+    .grab {
+      width: 42px;
+      height: 4px;
+      border-radius: 99px;
+      background: var(--line);
+      margin: 4px auto 12px;
+    }
+    .sheet h2 {
+      margin: 0 0 4px;
+      font-size: 18px;
+      letter-spacing: -0.03em;
+    }
+    .sub { color: var(--muted); font-size: 13px; margin-bottom: 14px; }
+    .lesson {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 12px;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      margin-bottom: 8px;
+      background: #fff;
+    }
+    .lesson.done { background: var(--sage-soft); border-color: #D3E6DA; }
+    .check {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 2px solid var(--line);
+      background: #fff;
+      flex: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      color: #fff;
+      cursor: pointer;
+      margin-top: 1px;
+    }
+    .lesson.done .check {
+      background: var(--sage);
+      border-color: var(--sage);
+    }
+    .meta { flex: 1; min-width: 0; }
+    .time { font-weight: 800; font-size: 16px; letter-spacing: -0.03em; }
+    .child { font-size: 13px; font-weight: 650; margin-top: 1px; }
+    .memo { font-size: 13px; color: var(--muted); margin-top: 2px; white-space: pre-wrap; }
+    .row-btns { display: flex; flex-direction: column; gap: 4px; }
+    .mini {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 650;
+      font-family: inherit;
+      cursor: pointer;
+      padding: 4px 2px;
+    }
+    .mini.danger { color: var(--coral); }
+    .empty {
+      text-align: center;
+      color: var(--muted);
+      padding: 18px 8px 10px;
+      font-size: 14px;
+    }
+    form {
+      display: none;
+      margin-top: 8px;
+      padding-top: 8px;
+    }
+    form.on { display: block; }
+    label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      margin: 10px 0 6px;
+    }
+    input, textarea {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 12px 12px;
+      font: inherit;
+      font-size: 16px;
+      background: #fff;
+      color: var(--ink);
+    }
+    textarea { min-height: 72px; resize: vertical; }
+    .form-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 14px;
+    }
+    .form-actions .text-btn { flex: 1; }
+    .add-btn {
+      width: 100%;
+      margin-top: 8px;
+      height: 46px;
+      border-radius: 16px;
+      border: 1.5px dashed #E2C8BF;
+      background: var(--coral-soft);
+      color: var(--coral);
+      font-family: inherit;
+      font-weight: 750;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .share-box {
+      background: #FBF6F1;
+      border-radius: 16px;
+      padding: 14px;
+      word-break: break-all;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+    .share-box code {
+      display: block;
+      margin-top: 8px;
+      font-family: ui-monospace, Menlo, monospace;
+      font-size: 12px;
+      color: var(--ink);
+    }
+    .hint { font-size: 12px; color: var(--muted); margin-top: 10px; line-height: 1.55; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="brand">
+        <div class="eyebrow">NOVAKID</div>
+        <h1>수업 달력</h1>
+      </div>
+      <button type="button" class="text-btn" id="shareTopBtn">공유</button>
+    </header>
+
+    <div class="month-bar">
+      <div class="month-title" id="monthTitle"></div>
+      <div class="nav">
+        <button type="button" class="icon-btn" id="prevBtn" aria-label="이전 달">‹</button>
+        <button type="button" class="icon-btn" id="nextBtn" aria-label="다음 달">›</button>
+      </div>
+    </div>
+
+    <div class="stats">
+      <div class="stat plan"><b id="planCount">0</b><span>이번 달 예정</span></div>
+      <div class="stat done"><b id="doneCount">0</b><span>이번 달 완료</span></div>
+    </div>
+
+    <div class="cal-card" id="calCard">
+      <div class="dow">
+        <span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span>
+      </div>
+      <div class="grid" id="grid"></div>
+    </div>
+
+    <div class="actions">
+      <button type="button" class="text-btn" id="todayBtn">오늘로</button>
+      <button type="button" class="text-btn primary" id="shareBtn">공유하기</button>
+    </div>
+    <div class="status" id="status"></div>
+  </div>
+
+  <div class="sheet-bg" id="sheetBg"></div>
+  <section class="sheet" id="daySheet" aria-hidden="true">
+    <div class="grab"></div>
+    <h2 id="dayTitle"></h2>
+    <div class="sub" id="daySub"></div>
+    <div id="lessonList"></div>
+    <button type="button" class="add-btn" id="addBtn">+ 수업 추가</button>
+    <form id="lessonForm">
+      <input type="hidden" id="editId" />
+      <label for="timeInput">시간</label>
+      <input id="timeInput" type="time" required />
+      <label for="childInput">아이 이름 (선택)</label>
+      <input id="childInput" type="text" maxlength="20" placeholder="예: 민준" autocomplete="name" />
+      <label for="memoInput">메모 (선택)</label>
+      <textarea id="memoInput" maxlength="200" placeholder="선생님, 교재, 참고사항"></textarea>
+      <div class="form-actions">
+        <button type="button" class="text-btn ghost" id="cancelFormBtn">닫기</button>
+        <button type="submit" class="text-btn primary">저장</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="sheet" id="shareSheet" aria-hidden="true">
+    <div class="grab"></div>
+    <h2>가족과 함께 보기</h2>
+    <div class="sub">링크를 가진 사람은 같은 달력을 보고 수정할 수 있어요.</div>
+    <div class="share-box" id="shareBox">아직 공유 링크가 없어요.</div>
+    <div class="form-actions">
+      <button type="button" class="text-btn primary" id="copyLinkBtn">링크 복사</button>
+    </div>
+    <div class="form-actions">
+      <button type="button" class="text-btn" id="makeShareBtn">공유 시작하기</button>
+    </div>
+    <label for="joinInput">이미 받은 코드가 있다면</label>
+    <input id="joinInput" type="text" placeholder="공유 코드 또는 링크 붙여넣기" />
+    <div class="form-actions">
+      <button type="button" class="text-btn" id="joinBtn">이 달력 열기</button>
+    </div>
+    <p class="hint" id="shareHint">수업 기록은 이 기기에도 저장되고, 공유를 켜면 클라우드에도 함께 저장돼요. 무료 저장소라 한 달 동안 아무도 열지 않으면 공유본이 만료될 수 있어요. 그때는 여기서 다시 공유하면 됩니다.</p>
+  </section>
+
+  <script>
+    const STORE = "https://jsonstorage.com";
+    const LS_KEY = "novakid-cal-v1";
+    const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
+
+    const state = {
+      view: startOfMonth(todayDate()),
+      selected: null,
+      data: { version: 1, updatedAt: 0, lessons: {} },
+      share: null, // {id, key}
+      syncing: false,
+      dirty: false,
+      statusTimer: 0,
+    };
+
+    const $ = (id) => document.getElementById(id);
+    const pad = (n) => String(n).padStart(2, "0");
+    const keyOf = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    const parseKey = (s) => {
+      const [y, m, d] = s.split("-").map(Number);
+      return new Date(y, m - 1, d);
+    };
+    function todayDate() {
+      const parts = new Intl.DateTimeFormat("en-CA", {
+        timeZone: "Asia/Seoul",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+      }).formatToParts(new Date());
+      const get = (t) => Number(parts.find((p) => p.type === t).value);
+      return new Date(get("year"), get("month") - 1, get("day"));
+    }
+    function startOfMonth(d) { return new Date(d.getFullYear(), d.getMonth(), 1); }
+    function uid() { return Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4); }
+    function lessonsOn(dateKey) {
+      return (state.data.lessons[dateKey] || []).slice().sort((a, b) => (a.time || "").localeCompare(b.time || ""));
+    }
+    function setLessons(dateKey, list) {
+      if (!list.length) delete state.data.lessons[dateKey];
+      else state.data.lessons[dateKey] = list;
+    }
+
+    function loadLocal() {
+      try {
+        const raw = localStorage.getItem(LS_KEY);
+        if (!raw) return;
+        const saved = JSON.parse(raw);
+        if (saved && saved.data) {
+          state.data = saved.data;
+          state.share = saved.share || null;
+        }
+      } catch (e) { /* ignore broken local data */ }
+    }
+    function saveLocal() {
+      localStorage.setItem(LS_KEY, JSON.stringify({ data: state.data, share: state.share }));
+    }
+
+    function parseShareHash() {
+      const raw = (location.hash || "").replace(/^#/, "");
+      const params = new URLSearchParams(raw);
+      let token = params.get("s");
+      if (!token && raw.startsWith("s=")) token = raw.slice(2);
+      if (!token) return null;
+      const cut = token.indexOf(".");
+      if (cut < 1) return null;
+      return { id: token.slice(0, cut), key: token.slice(cut + 1) };
+    }
+    function shareToken(share) { return share ? `${share.id}.${share.key}` : ""; }
+    function pageUrl() {
+      const clean = location.href.split("#")[0];
+      if (location.protocol === "file:" || !location.host) return "";
+      return clean;
+    }
+    function shareLink() {
+      if (!state.share) return "";
+      const base = pageUrl();
+      const token = shareToken(state.share);
+      return base ? `${base}#s=${token}` : token;
+    }
+    function writeHash() {
+      if (!state.share) return;
+      const next = `#s=${shareToken(state.share)}`;
+      if (location.hash !== next) history.replaceState(null, "", next);
+    }
+
+    function setStatus(msg, kind) {
+      const el = $("status");
+      el.textContent = msg || "";
+      el.className = "status" + (kind ? " " + kind : "");
+      clearTimeout(state.statusTimer);
+      if (msg) state.statusTimer = setTimeout(() => { if (el.textContent === msg) el.textContent = ""; }, 3500);
+    }
+
+    function monthStats(view) {
+      const prefix = `${view.getFullYear()}-${pad(view.getMonth() + 1)}-`;
+      let plan = 0, done = 0;
+      for (const [k, list] of Object.entries(state.data.lessons)) {
+        if (!k.startsWith(prefix)) continue;
+        for (const item of list) {
+          if (item.done) done += 1;
+          else plan += 1;
+        }
+      }
+      return { plan, done };
+    }
+
+    function renderCalendar() {
+      const view = state.view;
+      const today = todayDate();
+      $("monthTitle").textContent = `${view.getFullYear()}년 ${view.getMonth() + 1}월`;
+      const { plan, done } = monthStats(view);
+      $("planCount").textContent = plan;
+      $("doneCount").textContent = done;
+
+      const firstDow = startOfMonth(view).getDay();
+      const days = new Date(view.getFullYear(), view.getMonth() + 1, 0).getDate();
+      const grid = $("grid");
+      grid.innerHTML = "";
+      for (let i = 0; i < firstDow; i++) {
+        const b = document.createElement("button");
+        b.className = "day";
+        b.disabled = true;
+        grid.appendChild(b);
+      }
+      for (let d = 1; d <= days; d++) {
+        const date = new Date(view.getFullYear(), view.getMonth(), d);
+        const dateKey = keyOf(date);
+        const items = lessonsOn(dateKey);
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "day";
+        if (date.getDay() === 0) btn.classList.add("sun");
+        if (date.getDay() === 6) btn.classList.add("sat");
+        if (keyOf(date) === keyOf(today)) btn.classList.add("today");
+        if (items.length) btn.classList.add("has");
+        btn.innerHTML = `<span class="num">${d}</span><span class="dots"></span>`;
+        const dots = btn.querySelector(".dots");
+        items.slice(0, 3).forEach((item) => {
+          const dot = document.createElement("span");
+          dot.className = "dot" + (item.done ? " ok" : "");
+          dots.appendChild(dot);
+        });
+        btn.addEventListener("click", () => openDay(dateKey));
+        grid.appendChild(btn);
+      }
+    }
+
+    function openDay(dateKey) {
+      state.selected = dateKey;
+      const date = parseKey(dateKey);
+      const today = todayDate();
+      $("dayTitle").textContent = `${date.getMonth() + 1}월 ${date.getDate()}일 ${WEEKDAYS[date.getDay()]}요일`;
+      $("daySub").textContent = keyOf(date) === keyOf(today) ? "오늘" : dateKey;
+      hideForm();
+      renderLessons();
+      showSheet("daySheet");
+    }
+
+    function renderLessons() {
+      const list = lessonsOn(state.selected);
+      const box = $("lessonList");
+      if (!list.length) {
+        box.innerHTML = `<div class="empty">아직 수업이 없어요.<br>아래 버튼으로 시간을 넣어 주세요.</div>`;
+        return;
+      }
+      box.innerHTML = "";
+      list.forEach((item) => {
+        const row = document.createElement("div");
+        row.className = "lesson" + (item.done ? " done" : "");
+        const child = item.child ? `<div class="child">${esc(item.child)}</div>` : "";
+        const memo = item.memo ? `<div class="memo">${esc(item.memo)}</div>` : "";
+        row.innerHTML = `
+          <button type="button" class="check" aria-label="완료">${item.done ? "✓" : ""}</button>
+          <div class="meta">
+            <div class="time">${esc(item.time || "--:--")}</div>
+            ${child}${memo}
+          </div>
+          <div class="row-btns">
+            <button type="button" class="mini">수정</button>
+            <button type="button" class="mini danger">삭제</button>
+          </div>`;
+        row.querySelector(".check").addEventListener("click", () => {
+          item.done = !item.done;
+          commit();
+          renderLessons();
+        });
+        row.querySelector(".mini").addEventListener("click", () => showForm(item));
+        row.querySelector(".mini.danger").addEventListener("click", () => {
+          if (!confirm("이 수업을 지울까요?")) return;
+          setLessons(state.selected, lessonsOn(state.selected).filter((x) => x.id !== item.id));
+          commit();
+          renderLessons();
+        });
+        box.appendChild(row);
+      });
+    }
+
+    function esc(s) {
+      return String(s).replace(/[&<>"']/g, (c) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+      }[c]));
+    }
+
+    function showForm(item) {
+      $("lessonForm").classList.add("on");
+      $("editId").value = item ? item.id : "";
+      $("timeInput").value = item ? item.time : "19:00";
+      $("childInput").value = item && item.child ? item.child : "";
+      $("memoInput").value = item && item.memo ? item.memo : "";
+      $("timeInput").focus();
+    }
+    function hideForm() {
+      $("lessonForm").classList.remove("on");
+      $("editId").value = "";
+    }
+
+    function commit() {
+      state.data.updatedAt = Date.now();
+      state.dirty = true;
+      saveLocal();
+      renderCalendar();
+      queueSync();
+    }
+
+    let syncTimer = 0;
+    function queueSync() {
+      if (!state.share) return;
+      clearTimeout(syncTimer);
+      syncTimer = setTimeout(pushRemote, 600);
+    }
+
+    async function pushRemote() {
+      if (!state.share) return;
+      state.syncing = true;
+      try {
+        const res = await fetch(`${STORE}/${state.share.id}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json", "X-Bin-Key": state.share.key },
+          body: JSON.stringify(state.data),
+        });
+        if (!res.ok) throw new Error("save failed");
+        state.dirty = false;
+        setStatus("클라우드에 저장했어요", "ok");
+      } catch (e) {
+        setStatus("지금은 이 기기에만 저장됐어요", "err");
+      } finally {
+        state.syncing = false;
+      }
+    }
+
+    async function pullRemote(force) {
+      if (!state.share) return;
+      try {
+        const res = await fetch(`${STORE}/${state.share.id}`, { cache: "no-store" });
+        if (res.status === 404) throw new Error("missing");
+        if (!res.ok) throw new Error("load failed");
+        const remote = await res.json();
+        if (!remote || typeof remote !== "object") return;
+        const remoteAt = Number(remote.updatedAt || 0);
+        if (force || remoteAt >= (state.data.updatedAt || 0)) {
+          state.data = {
+            version: 1,
+            updatedAt: remoteAt || Date.now(),
+            lessons: remote.lessons && typeof remote.lessons === "object" ? remote.lessons : {},
+          };
+          saveLocal();
+          renderCalendar();
+          if (state.selected) renderLessons();
+        }
+      } catch (e) {
+        if (force) setStatus("공유 달력을 불러오지 못했어요", "err");
+      }
+    }
+
+    async function startShare() {
+      $("makeShareBtn").disabled = true;
+      setStatus("공유 준비를 하고 있어요…");
+      try {
+        const res = await fetch(STORE, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(state.data),
+        });
+        if (!res.ok) throw new Error("create failed");
+        const created = await res.json();
+        if (!created.id || !created.key) throw new Error("bad response");
+        state.share = { id: created.id, key: created.key };
+        writeHash();
+        saveLocal();
+        renderShareBox();
+        await copyShare();
+        setStatus("공유 링크를 복사했어요", "ok");
+      } catch (e) {
+        setStatus("공유를 시작하지 못했어요. 잠시 후 다시 시도해 주세요.", "err");
+      } finally {
+        $("makeShareBtn").disabled = false;
+      }
+    }
+
+    function joinFromText(text) {
+      const raw = (text || "").trim();
+      if (!raw) return false;
+      let token = raw;
+      try {
+        if (raw.includes("http") || raw.includes("#s=")) {
+          const u = new URL(raw, "https://example.invalid");
+          token = (u.hash || "").replace(/^#s=/, "") || new URLSearchParams(u.hash.replace(/^#/, "")).get("s") || raw;
+        }
+      } catch (e) { /* use raw */ }
+      const match = token.match(/([A-Za-z0-9_-]{8,})\.([A-Za-z0-9_-]{16,})/);
+      if (!match) return false;
+      state.share = { id: match[1], key: match[2] };
+      writeHash();
+      saveLocal();
+      pullRemote(true).then(renderShareBox);
+      return true;
+    }
+
+    function renderShareBox() {
+      const box = $("shareBox");
+      if (!state.share) {
+        box.textContent = "아직 공유 링크가 없어요. 아래 버튼으로 시작할 수 있어요.";
+        $("makeShareBtn").textContent = "공유 시작하기";
+        return;
+      }
+      const link = shareLink();
+      const hosted = !!pageUrl();
+      box.innerHTML = hosted
+        ? `이 링크를 가족에게 보내 주세요.<code>${esc(link)}</code>`
+        : `지금은 파일로 열려 있어서 전체 웹 주소는 없어요. 같은 달력 파일을 연 뒤, 이 코드를 입력하면 같은 기록이 보여요.<code>${esc(shareToken(state.share))}</code>`;
+      $("makeShareBtn").textContent = "새 링크로 다시 공유";
+    }
+
+    async function copyShare() {
+      const text = shareLink();
+      if (!text) return false;
+      try {
+        await navigator.clipboard.writeText(text);
+        setStatus("복사했어요", "ok");
+        return true;
+      } catch (e) {
+        setStatus("아래 링크를 길게 눌러 복사해 주세요", "ok");
+        return false;
+      }
+    }
+
+    function showSheet(id) {
+      $("sheetBg").classList.add("on");
+      $("daySheet").classList.toggle("on", id === "daySheet");
+      $("shareSheet").classList.toggle("on", id === "shareSheet");
+      $("daySheet").setAttribute("aria-hidden", id === "daySheet" ? "false" : "true");
+      $("shareSheet").setAttribute("aria-hidden", id === "shareSheet" ? "false" : "true");
+      if (id === "shareSheet") renderShareBox();
+    }
+    function hideSheets() {
+      $("sheetBg").classList.remove("on");
+      $("daySheet").classList.remove("on");
+      $("shareSheet").classList.remove("on");
+      $("daySheet").setAttribute("aria-hidden", "true");
+      $("shareSheet").setAttribute("aria-hidden", "true");
+    }
+
+    function seedDemo() {
+      const y = todayDate().getFullYear();
+      const m = todayDate().getMonth();
+      const k = (d) => keyOf(new Date(y, m, d));
+      state.data.lessons = {
+        [k(3)]: [{ id: "d1", time: "19:00", child: "민준", memo: "회화 수업", done: false }],
+        [k(5)]: [{ id: "d2", time: "18:30", child: "민준", memo: "", done: true }],
+        [k(8)]: [{ id: "d3", time: "19:00", child: "민준", memo: "숙제 확인", done: false }],
+        [k(12)]: [{ id: "d4", time: "10:00", child: "민준", memo: "주말 수업", done: false }],
+        [k(15)]: [{ id: "d5", time: "19:00", child: "민준", memo: "", done: true }],
+      };
+      state.data.updatedAt = Date.now();
+    }
+
+    $("prevBtn").addEventListener("click", () => {
+      state.view = new Date(state.view.getFullYear(), state.view.getMonth() - 1, 1);
+      renderCalendar();
+    });
+    $("nextBtn").addEventListener("click", () => {
+      state.view = new Date(state.view.getFullYear(), state.view.getMonth() + 1, 1);
+      renderCalendar();
+    });
+    $("todayBtn").addEventListener("click", () => {
+      const t = todayDate();
+      state.view = startOfMonth(t);
+      renderCalendar();
+      openDay(keyOf(t));
+    });
+    $("shareBtn").addEventListener("click", () => showSheet("shareSheet"));
+    $("shareTopBtn").addEventListener("click", () => showSheet("shareSheet"));
+    $("sheetBg").addEventListener("click", hideSheets);
+    $("addBtn").addEventListener("click", () => showForm(null));
+    $("cancelFormBtn").addEventListener("click", hideForm);
+    $("lessonForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const time = $("timeInput").value;
+      if (!time) return;
+      const id = $("editId").value;
+      const child = $("childInput").value.trim();
+      const memo = $("memoInput").value.trim();
+      const list = lessonsOn(state.selected);
+      if (id) {
+        const item = list.find((x) => x.id === id);
+        if (item) { item.time = time; item.child = child; item.memo = memo; }
+      } else {
+        list.push({ id: uid(), time, child, memo, done: false });
+      }
+      setLessons(state.selected, list);
+      commit();
+      hideForm();
+      renderLessons();
+    });
+    $("makeShareBtn").addEventListener("click", startShare);
+    $("copyLinkBtn").addEventListener("click", copyShare);
+    $("joinBtn").addEventListener("click", () => {
+      if (!joinFromText($("joinInput").value)) setStatus("코드 형식을 확인해 주세요", "err");
+      else { setStatus("공유 달력을 열었어요", "ok"); hideSheets(); }
+    });
+
+    let touchX = 0;
+    $("calCard").addEventListener("touchstart", (e) => { touchX = e.changedTouches[0].clientX; }, { passive: true });
+    $("calCard").addEventListener("touchend", (e) => {
+      const dx = e.changedTouches[0].clientX - touchX;
+      if (Math.abs(dx) < 50) return;
+      state.view = new Date(state.view.getFullYear(), state.view.getMonth() + (dx < 0 ? 1 : -1), 1);
+      renderCalendar();
+    }, { passive: true });
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") pullRemote(false);
+    });
+    setInterval(() => { if (document.visibilityState === "visible") pullRemote(false); }, 25000);
+
+    (async function init() {
+      const params = new URLSearchParams(location.search);
+      loadLocal();
+      if (params.get("demo") === "1") seedDemo();
+      const fromHash = parseShareHash();
+      if (fromHash) {
+        state.share = fromHash;
+        saveLocal();
+        await pullRemote(true);
+      } else if (state.share) {
+        writeHash();
+        pullRemote(false);
+      }
+      renderCalendar();
+      const openDayKey = params.get("day");
+      if (openDayKey) openDay(openDayKey);
+      if (state.share && !params.get("demo")) setStatus("가족과 함께 보는 달력이에요", "ok");
+    })();
+  </script>
+</body>
+</html>
