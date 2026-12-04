@@ -542,6 +542,19 @@
     .import-item input { margin-top: 3px; accent-color: var(--coral); }
     .import-item .meta { color: var(--muted); font-size: 12px; margin-top: 2px; }
     .import-item.dup { opacity: 0.55; }
+    .import-item .tag {
+      display: inline-block;
+      margin-left: 6px;
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      vertical-align: 1px;
+    }
+    .import-item.fresh .tag { background: var(--coral-soft); color: var(--coral); }
+    .import-item.update .tag { background: var(--sage-soft); color: var(--sage); }
+    .import-item.dup .tag { background: var(--line); color: var(--muted); }
     .hint { font-size: 12px; color: var(--muted); margin-top: 10px; line-height: 1.55; }
   </style>
 </head>
@@ -1099,28 +1112,94 @@
       openDay(keyOf(t));
     });
     
-    function isDup(date, time) {
-      return lessonsOn(date).some((x) => (x.time || "") === time);
+    function lessonType(child) {
+      return (child || "") === "그룹스터디" ? "group" : "one";
+    }
+    function importType(teacher) {
+      const t = String(teacher || "").trim();
+      return (t === "그룹스터디" || t.indexOf("그룹") >= 0) ? "group" : "one";
+    }
+    function minutesOf(time) {
+      const m = String(time || "").match(/^(\d{1,2}):(\d{2})/);
+      return m ? Number(m[1]) * 60 + Number(m[2]) : null;
+    }
+    function timeDist(a, b) {
+      const ma = minutesOf(a), mb = minutesOf(b);
+      if (ma == null || mb == null) return 24 * 60;
+      return Math.abs(ma - mb);
+    }
+    function importChild(teacher, existing) {
+      if (importType(teacher) === "group") return "그룹스터디";
+      const t = String(teacher || "").trim();
+      if (t && t !== "그룹스터디") return t;
+      if (existing && lessonType(existing.child) === "one" && existing.child) return existing.child;
+      return "1:1 수업";
+    }
+    /** Match an imported row to an existing lesson on that date. Exact same date+time+type is skip. */
+    function classifyImport(date, time, teacher, existingList, claimedIds) {
+      const typ = importType(teacher);
+      const avail = (existingList || []).filter((x) => x && !claimedIds.has(x.id));
+      const exact = avail.find((x) => (x.time || "") === time && lessonType(x.child) === typ);
+      if (exact) return { action: "skip", target: exact };
+      if (!avail.length) return { action: "new", target: null };
+      const same = avail.filter((x) => lessonType(x.child) === typ);
+      const pool = same.length ? same : avail;
+      let best = pool[0], bestD = timeDist(best.time, time);
+      for (let i = 1; i < pool.length; i++) {
+        const d = timeDist(pool[i].time, time);
+        if (d < bestD) { best = pool[i]; bestD = d; }
+      }
+      return { action: "update", target: best };
+    }
+    function applyImportItem(date, time, teacher, claimedIds) {
+      const list = lessonsOn(date);
+      const plan = classifyImport(date, time, teacher, list, claimedIds);
+      if (plan.action === "skip") {
+        if (plan.target) claimedIds.add(plan.target.id);
+        return "skip";
+      }
+      if (plan.action === "update" && plan.target) {
+        const item = list.find((x) => x.id === plan.target.id) || plan.target;
+        item.time = time;
+        item.child = importChild(teacher, item);
+        claimedIds.add(item.id);
+        setLessons(date, list);
+        return "update";
+      }
+      const past = date < keyOf(todayDate());
+      const added = { id: uid(), time: time, child: importChild(teacher, null), memo: "", done: past };
+      list.push(added);
+      claimedIds.add(added.id);
+      setLessons(date, list);
+      return "new";
     }
     function renderImportList(items) {
       const box = $("importList");
+      if (!box) return;
       box.innerHTML = "";
-      (items || []).forEach((it, i) => {
+      const claimed = new Set();
+      (items || []).forEach((it) => {
         const date = it.date, time = it.time, teacher = it.teacher || "";
-        const dup = isDup(date, time);
+        const plan = classifyImport(date, time, teacher, lessonsOn(date), claimed);
+        if (plan.target) claimed.add(plan.target.id);
         const row = document.createElement("label");
-        row.className = "import-item" + (dup ? " dup" : "");
+        row.className = "import-item " + (plan.action === "skip" ? "dup" : plan.action === "update" ? "update" : "fresh");
         const cb = document.createElement("input");
         cb.type = "checkbox";
-        cb.checked = !dup;
-        cb.disabled = dup;
+        cb.checked = plan.action !== "skip";
+        cb.disabled = plan.action === "skip";
         cb.dataset.date = date;
         cb.dataset.time = time;
         cb.dataset.teacher = teacher;
         const body = document.createElement("div");
-        const [y,m,d] = date.split("-");
-        body.innerHTML = "<b>" + Number(m) + "월 " + Number(d) + "일 " + time + (teacher ? " · " + teacher : "") + "</b>"
-          + (dup ? "<div class='meta'>이미 있는 수업이에요</div>" : "");
+        const parts = (date || "").split("-");
+        const label = plan.action === "update" ? "수정" : plan.action === "skip" ? "그대로" : "새로";
+        const hint = plan.action === "update"
+          ? "같은 날짜의 수업을 이 시간으로 고쳐요"
+          : plan.action === "skip" ? "이미 같은 수업이에요" : "새 수업으로 넣어요";
+        body.innerHTML = "<b>" + Number(parts[1]) + "월 " + Number(parts[2]) + "일 " + time
+          + (teacher ? " · " + teacher : "") + " <span class='tag'>" + label + "</span></b>"
+          + "<div class='meta'>" + hint + "</div>";
         row.appendChild(cb);
         row.appendChild(body);
         box.appendChild(row);
@@ -1132,21 +1211,30 @@
       showSheet("importSheet");
     };
     function applyImport() {
-      let n = 0, skip = 0;
-      $("importList").querySelectorAll("input[type=checkbox]").forEach((cb) => {
-        if (!cb.checked) return;
+      const box = $("importList");
+      if (!box) return;
+      let added = 0, updated = 0, skip = 0;
+      const claimed = new Set();
+      box.querySelectorAll("input[type=checkbox]").forEach((cb) => {
         const date = cb.dataset.date, time = cb.dataset.time, teacher = cb.dataset.teacher || "";
-        const list = lessonsOn(date);
-        if (list.some((x) => (x.time || "") === time)) { skip++; return; }
-        const past = date < keyOf(todayDate());
-        list.push({ id: uid(), time: time, child: teacher, memo: "", done: past });
-        setLessons(date, list);
-        n++;
+        if (!cb.checked) {
+          const plan = classifyImport(date, time, teacher, lessonsOn(date), claimed);
+          if (plan.target) claimed.add(plan.target.id);
+          skip++;
+          return;
+        }
+        const result = applyImportItem(date, time, teacher, claimed);
+        if (result === "update") updated++;
+        else if (result === "new") added++;
+        else skip++;
       });
-      if (n) commit();
+      if (added || updated) commit();
       hideSheets();
-      if (n) setStatus(n + "개 수업을 넣었어요", "ok");
-      else setStatus("새로 넣은 수업이 없어요", "ok");
+      const parts = [];
+      if (added) parts.push(added + "개를 새로 넣었어요");
+      if (updated) parts.push(updated + "개를 수정했어요");
+      if (parts.length) setStatus(parts.join(", "), "ok");
+      else setStatus("바뀐 수업이 없어요", "ok");
     }
 
     $("shareBtn").addEventListener("click", () => showSheet("shareSheet"));
